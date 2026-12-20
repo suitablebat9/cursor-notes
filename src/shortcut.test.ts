@@ -1,0 +1,6 @@
+import {test,expect}from'bun:test';
+import{changeShortcut,validShortcut,defaultShortcut}from'./shortcut';
+test('invalid combinations rejected',()=>{expect(validShortcut('N')).toBe(false);expect(validShortcut('Shift+N')).toBe(false);expect(validShortcut('Alt+Alt+N')).toBe(false);expect(validShortcut('CommandOrControl+Shift+J')).toBe(true);});
+test('conflict preserves old shortcut',async()=>{const active=new Set([defaultShortcut]);let persisted=false;await expect(changeShortcut(defaultShortcut,'Alt+J',{register:()=>false,unregister:k=>{active.delete(k);}},async()=>{persisted=true;})).rejects.toThrow('in use');expect(active.has(defaultShortcut)).toBe(true);expect(persisted).toBe(false);});
+test('failed persistence restores old shortcut',async()=>{const active=new Set<string>();await expect(changeShortcut(defaultShortcut,'Alt+J',{register:k=>{active.add(k);return true;},unregister:k=>{active.delete(k);}},async()=>{throw Error('disk');})).rejects.toThrow('disk');expect([...active]).toEqual([defaultShortcut]);});
+test('successful registration keeps only new shortcut',async()=>{const active=new Set([defaultShortcut]);let persisted=false;await changeShortcut(defaultShortcut,'Alt+J',{register:k=>{active.add(k);return true;},unregister:k=>{active.delete(k);}},async()=>{persisted=true;});expect([...active]).toEqual(['Alt+J']);expect(persisted).toBe(true);});

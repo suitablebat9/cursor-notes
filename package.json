@@ -1,0 +1,29 @@
+{
+  "name": "cursor-notes",
+  "productName": "Cursor Notes",
+  "version": "1.1.0",
+  "private": true,
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "bun build.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "site:build": "bun site/build.ts",
+    "dmg": "bun dmg.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/pngjs": "^6.0.5",
+    "electron": "45.8.2",
+    "pngjs": "^7.0.0",
+    "typescript": "latest",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "trustedDependencies": [
+    "electron"
+  ]
+}
