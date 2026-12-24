@@ -1,7 +1,7 @@
 {
-  "name": "cursor-notes",
-  "productName": "Cursor Notes",
-  "version": "1.2.1",
+  "name": "cursor-keep",
+  "productName": "Cursor Keep",
+  "version": "1.2.2",
   "private": true,
   "main": "dist/main.cjs",
   "scripts": {

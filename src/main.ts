@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { existsSync, writeFileSync } from 'node:fs';
 import { Store, position } from './store';
 import {defaultShortcut,shortcutLabel,changeShortcut} from './shortcut';
-const testRoot=process.env.CURSOR_NOTES_TEST_DIR;
+import {configureIdentity} from './identity';
+const testRoot=process.env.CURSOR_KEEP_TEST_DIR??process.env.CURSOR_NOTES_TEST_DIR;
 const test=process.argv.includes('--self-test')&&Boolean(testRoot);
-if(testRoot)app.setPath('userData',testRoot);
-if(!app.requestSingleInstanceLock())app.quit();
+if(!configureIdentity(app,testRoot)){app.quit();}else{
 let win:BrowserWindow,tray:Tray,store:Store,timer:ReturnType<typeof setTimeout>|undefined,closing=false,ready=false;
 let saveError=false;
 let recording=false;
@@ -21,10 +21,10 @@ function trusted(e:Electron.IpcMainInvokeEvent){if(e.sender!==win.webContents||e
 async function hide(){restoreShortcut();await flush();win.hide();}
 async function toggle(){if(!ready)return;if(win.isVisible()){await hide();return;}store.reopen();await flush();const cursor=screen.getCursorScreenPoint(),area=screen.getDisplayNearestPoint(cursor).workArea,w=Math.min(350,area.width),h=Math.min(390,area.height);win.setBounds({...position(cursor,area,w,h),width:w,height:h});win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});update();win.show();app.focus({steal:true});win.focus();win.webContents.send('focus-editor');}
 function open(){void toggle().catch(()=>{if(win){win.show();win.webContents.send('storage-error');}});}
-function menu(){const items:Electron.MenuItemConstructorOptions[]=[{label:'Open notes   '+shortcutLabel(binding()),click:open},{label:'Start at login',type:'checkbox',checked:app.getLoginItemSettings().openAtLogin,click:item=>{app.setLoginItemSettings({openAtLogin:item.checked});menu();status();}},{type:'separator'},{label:'Quit Cursor Notes',accelerator:recording?undefined:'CommandOrControl+Q',click:()=>app.quit()}];tray.setToolTip('Cursor Notes · '+shortcutLabel(binding()));tray.setContextMenu(Menu.buildFromTemplate(items));Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Cursor Notes',submenu:items},{role:'editMenu'}]));}
+function menu(){const items:Electron.MenuItemConstructorOptions[]=[{label:'Open notes   '+shortcutLabel(binding()),click:open},{label:'Start at login',type:'checkbox',checked:app.getLoginItemSettings().openAtLogin,click:item=>{app.setLoginItemSettings({openAtLogin:item.checked});menu();status();}},{type:'separator'},{label:'Quit Cursor Keep',accelerator:recording?undefined:'CommandOrControl+Q',click:()=>app.quit()}];tray.setToolTip('Cursor Keep · '+shortcutLabel(binding()));tray.setContextMenu(Menu.buildFromTemplate(items));Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Cursor Keep',submenu:items},{role:'editMenu'}]));}
 function status(){writeFileSync(join(app.getPath('userData'),'status.json'),JSON.stringify({shortcut:globalShortcut.isRegistered(binding()),binding:binding(),login:app.getLoginItemSettings().openAtLogin,bounds:win.getBounds(),saveError}),{mode:0o600});}
 app.on('window-all-closed',()=>{});app.on('second-instance',open);app.on('activate',()=>{if(ready&&!win.isVisible())open();});app.on('will-quit',()=>globalShortcut.unregisterAll());
-app.on('before-quit',event=>{if(closing||!ready)return;event.preventDefault();void flush().then(()=>{closing=true;app.quit();}).catch(()=>{win.show();dialog.showMessageBox(win,{type:'error',message:'Your note hasn’t been saved.',detail:'Keep Cursor Notes open and retry saving. Your text is still in the editor.',buttons:['Keep open']});});});
+app.on('before-quit',event=>{if(closing||!ready)return;event.preventDefault();void flush().then(()=>{closing=true;app.quit();}).catch(()=>{win.show();dialog.showMessageBox(win,{type:'error',message:'Your note hasn’t been saved.',detail:'Keep Cursor Keep open and retry saving. Your text is still in the editor.',buttons:['Keep open']});});});
 app.whenReady().then(async()=>{
  app.dock?.hide();
  if(!await safeStorage.isAsyncEncryptionAvailable())throw Error('Keychain unavailable');
@@ -40,14 +40,14 @@ app.whenReady().then(async()=>{
  ipcMain.handle('cancel-shortcut',e=>{trusted(e);restoreShortcut();menu();});
  ipcMain.handle('shortcut',async(e,next)=>{trusted(e);const old=binding();try{await changeShortcut(old,next,{register:key=>globalShortcut.isRegistered(key)||globalShortcut.register(key,open),unregister:key=>globalShortcut.unregister(key)},async()=>{store.data.shortcut=next;try{await flush();}catch(err){store.data.shortcut=old;throw err;}});recording=false;menu();status();return {state:state()};}catch(err){restoreShortcut();menu();return {error:(err as Error).message};}});
  await win.loadURL('data:text/html;charset=utf-8,%20');
- tray=new Tray(nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVQ4T2NkYGD4z0ABYBw1gGE0DBgNw4DRMBgNgwEAfAEf8JqZoQAAAABJRU5ErkJggg=='));tray.setTitle('✎');tray.setToolTip('Cursor Notes · ⌘⇧N');menu();
+ tray=new Tray(nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVQ4T2NkYGD4z0ABYBw1gGE0DBgNw4DRMBgNgwEAfAEf8JqZoQAAAABJRU5ErkJggg=='));tray.setTitle('✎');tray.setToolTip('Cursor Keep · ⌘⇧N');menu();
  const registered=globalShortcut.register(binding(),open);
- if(!registered)dialog.showErrorBox('Shortcut unavailable',shortcutLabel(binding())+' is in use. Open Cursor Notes from the menu bar to change it in Settings.');
+ if(!registered)dialog.showErrorBox('Shortcut unavailable',shortcutLabel(binding())+' is in use. Open Cursor Keep from the menu bar to change it in Settings.');
  const marker=join(app.getPath('userData'),'configured');if(!testRoot&&!existsSync(marker)){app.setLoginItemSettings({openAtLogin:true});writeFileSync(marker,'1',{mode:0o600});menu();}
  ready=true;status();
  if(test){await selfTest();return;}
  if(!app.getLoginItemSettings().wasOpenedAtLogin)await toggle();
-}).catch(()=>{dialog.showErrorBox('Cursor Notes couldn’t open','Saved notes have been preserved. Check Keychain access and reopen the app.');closing=true;app.quit();});
+}).catch(()=>{dialog.showErrorBox('Cursor Keep couldn’t open','Saved notes have been preserved. Check Keychain access and reopen the app.');closing=true;app.quit();});
 async function selfTest(){
  const assertions:Record<string,boolean>={};const wait=()=>new Promise(r=>setTimeout(r,300));
  await toggle();await wait();
@@ -67,4 +67,5 @@ async function selfTest(){
  await win.webContents.executeJavaScript(`document.querySelector('#shortcut').click()`);await wait();await win.webContents.executeJavaScript(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'n',code:'KeyN',metaKey:true,shiftKey:true,bubbles:true}))`);await wait();assertions.shortcutRestore=globalShortcut.isRegistered(defaultShortcut);win.webContents.send('focus-editor');await wait();
  writeFileSync(join(testRoot!,'popup.png'),(await win.webContents.capturePage()).toPNG());writeFileSync(join(testRoot!,'results.json'),JSON.stringify({assertions,bounds:b},null,2));
  if(!process.argv.includes('--keep-open'))app.quit();
+}
 }
