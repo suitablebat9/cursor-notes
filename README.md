@@ -1,6 +1,6 @@
 # Cursor Notes
 
-[Download website](https://cursor-notes.pcb-studios.com/) · [DMG releases and checksums](https://github.com/suitablebat9/cursor-notes/releases/latest)
+[Download website](https://software.pcb-studios.com/cursor-notes/) · [Existing download URL](https://cursor-notes.pcb-studios.com/) · [DMG releases and checksums](https://github.com/suitablebat9/cursor-notes/releases/latest)
 
 A compact translucent Mac notes popup. Press **⌘⇧N** and start typing. Notes save locally as you type.
 
